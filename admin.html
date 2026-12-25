@@ -1,1 +1,209 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BLUUEFFECT / ADMIN</title><link rel="stylesheet" href="style.css"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script><script defer src="admin.js"></script></head><body class="admin"><main class="admin-wrap"><a class="back" href="./">← BACK TO SITE</a><p class="eyebrow">RESTRICTED ACCESS</p><h1>ADMIN PANEL</h1><section id="login" class="panel"><h2>LOGIN</h2><form id="login-form" class="stack"><label>Email<input id="email" type="email" required></label><label>Password<input id="password" type="password" required></label><button class="primary">SIGN IN</button></form><p id="login-msg"></p></section><section id="editor" class="panel hidden"><div class="row"><h2>POST EDITOR</h2><button id="logout">LOG OUT</button></div><form id="post-form" class="stack"><input id="post-id" type="hidden"><label>Category<select id="category"><option>HOME</option><option>NOTICE</option><option>GUIDE</option></select></label><label>Title<input id="title" required maxlength="180"></label><label>Content<textarea id="content" rows="7"></textarea></label><label>Image<input id="image" type="file" accept="image/*"></label><label>External SNS / video link<input id="link" type="url" placeholder="https://"></label><label class="check"><input id="published" type="checkbox" checked> 공개</label><div class="row"><button class="primary">SAVE POST</button><button type="button" id="new-post">NEW POST</button></div></form><p id="save-msg"></p><hr><h2>POSTS</h2><div id="post-list">Loading...</div><hr><h2>CHANGE PASSWORD</h2><form id="pw-form" class="stack"><label>New password<input id="pw1" type="password" minlength="8" required></label><label>Confirm password<input id="pw2" type="password" minlength="8" required></label><button>UPDATE PASSWORD</button></form><p id="pw-msg"></p></section></main></body></html>
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BLUUEFFECT / ADMIN</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script defer src="admin.js"></script>
+
+<style>
+.editor-toolbar {
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  margin-bottom:8px;
+  padding:10px;
+  background:#e8eaf0;
+  border:1px solid #ccc;
+}
+.editor-toolbar button,
+.editor-toolbar select,
+.editor-toolbar input {
+  min-height:38px;
+  padding:6px 10px;
+  border:1px solid #aaa;
+  background:white;
+  color:#111;
+  font-size:14px;
+}
+.editor-toolbar button {
+  min-width:38px;
+  font-weight:bold;
+}
+.editor-toolbar button:active {
+  background:#cdd5ff;
+}
+#content-editor {
+  min-height:300px;
+  padding:16px;
+  background:white;
+  color:#111;
+  border:1px solid #bbb;
+  font-size:16px;
+  line-height:1.8;
+  overflow-wrap:anywhere;
+  outline:none;
+}
+#content-editor:empty:before {
+  content:"내용을 입력하세요.";
+  color:#999;
+}
+#content-editor img {
+  max-width:100%;
+  height:auto;
+}
+#content-editor a {
+  color:blue;
+  text-decoration:underline;
+}
+</style>
+</head>
+
+<body class="admin">
+<main class="admin-wrap">
+
+<a class="back" href="./">← BACK TO SITE</a>
+
+<p class="eyebrow">RESTRICTED ACCESS</p>
+<h1>ADMIN PANEL</h1>
+
+<section id="login" class="panel">
+<h2>LOGIN</h2>
+
+<form id="login-form" class="stack">
+<label>Email
+<input id="email" type="email" required>
+</label>
+
+<label>Password
+<input id="password" type="password" required>
+</label>
+
+<button class="primary">SIGN IN</button>
+</form>
+
+<p id="login-msg"></p>
+</section>
+
+<section id="editor" class="panel hidden">
+
+<div class="row">
+<h2>POST EDITOR</h2>
+<button id="logout" type="button">LOG OUT</button>
+</div>
+
+<form id="post-form" class="stack">
+
+<input id="post-id" type="hidden">
+
+<label>Category
+<select id="category">
+<option>HOME</option>
+<option>NOTICE</option>
+<option>GUIDE</option>
+</select>
+</label>
+
+<label>Title
+<input id="title" required maxlength="180">
+</label>
+
+<label>Content</label>
+
+<div class="editor-toolbar">
+
+<button type="button" data-cmd="bold"><b>B</b></button>
+<button type="button" data-cmd="italic"><i>I</i></button>
+<button type="button" data-cmd="underline"><u>U</u></button>
+<button type="button" data-cmd="strikeThrough"><s>S</s></button>
+
+<select id="font-size" aria-label="글씨 크기">
+<option value="">글씨 크기</option>
+<option value="13px">13</option>
+<option value="15px">15</option>
+<option value="18px">18</option>
+<option value="22px">22</option>
+<option value="28px">28</option>
+<option value="36px">36</option>
+</select>
+
+<label style="display:flex;align-items:center;gap:4px">
+글자색
+<input type="color" id="text-color" value="#111111">
+</label>
+
+<label style="display:flex;align-items:center;gap:4px">
+배경색
+<input type="color" id="highlight-color" value="#ffff00">
+</label>
+
+<button type="button" data-cmd="justifyLeft">왼쪽</button>
+<button type="button" data-cmd="justifyCenter">가운데</button>
+<button type="button" data-cmd="justifyRight">오른쪽</button>
+
+<button type="button" data-cmd="insertUnorderedList">• 목록</button>
+<button type="button" data-cmd="insertOrderedList">1. 목록</button>
+
+<button type="button" id="insert-link">링크</button>
+<button type="button" data-cmd="removeFormat">서식 제거</button>
+
+</div>
+
+<div id="content-editor" contenteditable="true"></div>
+
+<textarea id="content" hidden></textarea>
+
+<label>Image
+<input id="image" type="file" accept="image/*">
+</label>
+
+<label>External SNS / video link
+<input id="link" type="url" placeholder="https://">
+</label>
+
+<label class="check">
+<input id="published" type="checkbox" checked>
+공개
+</label>
+
+<div class="row">
+<button class="primary">SAVE POST</button>
+<button type="button" id="new-post">NEW POST</button>
+</div>
+
+</form>
+
+<p id="save-msg"></p>
+
+<hr>
+
+<h2>POSTS</h2>
+<div id="post-list">Loading...</div>
+
+<hr>
+
+<h2>CHANGE PASSWORD</h2>
+
+<form id="pw-form" class="stack">
+
+<label>New password
+<input id="pw1" type="password" minlength="8" required>
+</label>
+
+<label>Confirm password
+<input id="pw2" type="password" minlength="8" required>
+</label>
+
+<button>UPDATE PASSWORD</button>
+
+</form>
+
+<p id="pw-msg"></p>
+
+</section>
+</main>
+</body>
+</html>
