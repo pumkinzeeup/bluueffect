@@ -160,13 +160,6 @@
           return `
             <article class="post">
 
-              <div class="meta">
-                ${esc(p.category)}
-                <time>
-                  ${new Date(p.created_at).toLocaleDateString("ko-KR")}
-                </time>
-              </div>
-
               <h2>${esc(p.title)}</h2>
 
               ${
