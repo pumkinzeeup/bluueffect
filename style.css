@@ -1,1 +1,54 @@
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+KR:wght@400;500;700;900&display=swap');:root{--blue:#0811f9;--ink:#101114;--line:rgba(16,17,20,.18)}*{box-sizing:border-box}body{margin:0;min-height:100vh;color:var(--ink);font-family:'Noto Sans KR',sans-serif;background:linear-gradient(135deg,rgba(5,10,45,.72),rgba(8,17,249,.3)),url('assets/background.jpg') center top/cover fixed no-repeat,#20243c}.shell{width:min(100% - 28px,1040px);min-height:100vh;margin:auto;display:flex;flex-direction:column}header{padding:28px 0 18px;border-bottom:1px solid #ffffff70;display:flex;align-items:center;justify-content:space-between;gap:18px}.logo{font:600 clamp(20px,4vw,30px) 'IBM Plex Mono',monospace;color:white;text-decoration:none;letter-spacing:-.08em}.logo span{font-size:10px;vertical-align:top}.tabs{display:flex;gap:6px}.tab,button{cursor:pointer}.tab{border:1px solid #ffffff80;background:#ffffff18;color:white;padding:11px 17px;font:500 12px 'IBM Plex Mono',monospace}.tab.active,.tab:hover{background:white;color:var(--blue)}.intro{padding:clamp(52px,10vw,105px) 0 40px;color:white}.eyebrow,.meta,footer,.back{font:500 11px 'IBM Plex Mono',monospace;letter-spacing:.12em}.intro h1{font-size:clamp(48px,10vw,92px);line-height:1;margin:14px 0 18px;letter-spacing:-.07em}.intro p:last-child{line-height:1.8}.loading{color:white;padding:25px 0;font:13px 'IBM Plex Mono',monospace}#posts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;padding-bottom:55px}.post{background:#fffffff2;padding:clamp(18px,3vw,28px);min-width:0;box-shadow:0 12px 35px #0002}.meta{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:12px;color:#555}.post h2{font-size:clamp(19px,3vw,25px);line-height:1.4;margin:18px 0;overflow-wrap:anywhere}.post img{display:block;width:100%;height:auto;max-height:560px;object-fit:contain;margin:14px 0}.body{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.85;font-size:15px}.external{display:inline-block;margin-top:18px;padding:10px 14px;background:var(--blue);color:white;text-decoration:none;font:11px 'IBM Plex Mono',monospace}footer{margin-top:auto;color:white;border-top:1px solid #ffffff70;padding:20px 0 28px;display:flex;justify-content:space-between;gap:12px}footer a,.back{color:white}.admin{padding:26px 14px 60px;background:linear-gradient(135deg,#050a2ddd,#0811f977),url('assets/background.jpg') center/cover fixed no-repeat,#20243c}.admin-wrap{width:min(100%,720px);margin:auto}.back{text-decoration:none}.admin-wrap>.eyebrow,.admin-wrap>h1{color:white;margin-top:45px}.admin-wrap>h1{font-size:clamp(36px,8vw,62px);margin:8px 0 25px}.panel{background:#fffffff5;padding:clamp(18px,4vw,32px);margin:18px 0;box-shadow:0 12px 35px #0002}.panel h2{font:600 15px 'IBM Plex Mono',monospace}.stack{display:grid;gap:14px}.stack label{display:grid;gap:7px;font-size:13px;font-weight:600}input,textarea,select{width:100%;padding:12px;border:1px solid #c9cbd3;border-radius:0;background:white;font:inherit}textarea{resize:vertical;line-height:1.7}.check{display:flex!important;align-items:center;gap:8px}.check input{width:auto}.panel button{border:1px solid #111;padding:10px 14px;background:#f1f2f5;font:11px 'IBM Plex Mono',monospace}.panel button.primary{background:var(--blue);border-color:var(--blue);color:white}.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.hidden{display:none!important}.postrow{padding:12px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}hr{border:0;border-top:1px solid var(--line);margin:25px 0}#login-msg,#save-msg,#pw-msg{font-size:13px;line-height:1.5}@media(max-width:640px){.shell{width:calc(100% - 22px)}header{align-items:flex-start;flex-direction:column}.tabs{width:100%}.tab{flex:1;padding:11px 4px}#posts{grid-template-columns:1fr}footer{flex-wrap:wrap}}
+/* HEADER CENTER ALIGNMENT */
+header {
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 28px;
+  padding: 35px 0 28px;
+}
+
+.logo {
+  text-align: center;
+}
+
+/* TAB BUTTON DESIGN */
+.tabs {
+  justify-content: center;
+  gap: 12px;
+}
+
+.tab {
+  background: var(--blue);
+  color: white;
+  border: 1px solid var(--blue);
+  padding: 13px 28px;
+  font-weight: 600;
+  min-width: 110px;
+}
+
+.tab.active,
+.tab:hover {
+  background: white;
+  color: var(--blue);
+  border-color: white;
+}
+
+/* MOBILE */
+@media (max-width: 640px) {
+  header {
+    align-items: center;
+  }
+
+  .tabs {
+    width: 100%;
+    justify-content: center;
+    gap: 12px;
+  }
+
+  .tab {
+    flex: 1;
+    min-width: 0;
+    padding: 13px 8px;
+  }
+}
