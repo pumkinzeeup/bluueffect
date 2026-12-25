@@ -5,6 +5,9 @@
   const root = document.querySelector("#posts");
   const heading = document.querySelector("#heading");
 
+  // 중복 요청 방지
+  const pendingReactions = new Set();
+
   // 방문자 고유 ID
   function getVisitorId() {
     let id = localStorage.getItem("bluueffect_visitor_id");
@@ -21,12 +24,12 @@
 
   // 선택 가능한 이모지
   const EMOJIS = [
-    "❤️", "💙", "💜", "🖤", "🤍",
-    "😀", "😂", "🥹", "😭", "😍",
-    "🥰", "😎", "🤔", "😮", "😴",
-    "👍", "👎", "👏", "🙌", "🫶",
-    "🔥", "✨", "⭐", "💯", "🎉",
-    "👀", "💌", "🌈", "🍀", "🐱"
+    "🩵", "💙", "🌸", "🐽", "🪽",
+    "🫪", "😂", "🥹", "😭", "😍",
+    "🥰", "😎", "🤓", "🚶", "☺️",
+    "👍", "🧎‍♀️‍➡️", "👏", "🙌", "🫶",
+    "🔥", "😻", "🥳", "💯", "🎉",
+    "🐈", "🐈‍⬛", "🌈", "🍀", "🐱"
   ];
 
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({
@@ -143,12 +146,13 @@
     return data || [];
   }
 
-  // 게시글 반응 영역 생성
+  // 반응 영역 생성
   function renderReactionBar(postId, reactions) {
     const counts = {};
 
     reactions.forEach(reaction => {
-      counts[reaction.emoji] = (counts[reaction.emoji] || 0) + 1;
+      counts[reaction.emoji] =
+        (counts[reaction.emoji] || 0) + 1;
     });
 
     const emojis = Object.keys(counts);
@@ -159,7 +163,8 @@
         <div class="reaction-list">
           ${emojis.map(emoji => {
             const mine = reactions.some(
-              r => r.emoji === emoji && r.visitor_id === visitorId
+              r => r.emoji === emoji &&
+                   r.visitor_id === visitorId
             );
 
             return `
@@ -200,11 +205,10 @@
     `;
   }
 
-  // 특정 게시글 반응 새로고침
+  // 서버 데이터로 반응 영역 갱신
   async function refreshReactionBar(postId) {
-    const area = root.querySelector(
-      `.reaction-area[data-post-id="${postId}"]`
-    );
+    const area = [...root.querySelectorAll(".reaction-area")]
+      .find(el => el.dataset.postId === postId);
 
     if (!area) return;
 
@@ -215,46 +219,108 @@
     const temp = document.createElement("div");
     temp.innerHTML = renderReactionBar(postId, reactions);
 
-    area.replaceWith(temp.firstElementChild);
+    if (area.isConnected) {
+      area.replaceWith(temp.firstElementChild);
+    }
   }
 
-  // 반응 추가
-  async function addReaction(postId, emoji, button) {
-    button.disabled = true;
-
-    const { error } = await db
-      .from("post_reactions")
-      .insert({
-        post_id: postId,
-        emoji: emoji,
-        visitor_id: visitorId
-      });
-
-    if (error && error.code !== "23505") {
-      console.error(error);
-      alert("반응을 저장하지 못했습니다.");
-    }
-
-    await refreshReactionBar(postId);
+  // 현재 화면에서 특정 이모지 버튼 찾기
+  function findReactionButton(area, emoji) {
+    return [...area.querySelectorAll("[data-react-emoji]")]
+      .find(button => button.dataset.reactEmoji === emoji);
   }
 
-  // 반응 취소
-  async function removeReaction(postId, emoji, button) {
-    button.disabled = true;
+  // 화면에 즉시 반응 적용
+  function updateReactionUI(postId, emoji, shouldReact) {
+    const area = [...root.querySelectorAll(".reaction-area")]
+      .find(el => el.dataset.postId === postId);
 
-    const { error } = await db
-      .from("post_reactions")
-      .delete()
-      .eq("post_id", postId)
-      .eq("emoji", emoji)
-      .eq("visitor_id", visitorId);
+    if (!area) return;
 
-    if (error) {
-      console.error(error);
-      alert("반응을 취소하지 못했습니다.");
+    const list = area.querySelector(".reaction-list");
+    let button = findReactionButton(area, emoji);
+
+    if (shouldReact) {
+      if (button) {
+        const count = button.querySelector(".reaction-count");
+        count.textContent = Number(count.textContent) + 1;
+      } else {
+        button = document.createElement("button");
+        button.type = "button";
+        button.className = "reaction-button";
+        button.dataset.reactEmoji = emoji;
+        button.innerHTML = `
+          <span>${esc(emoji)}</span>
+          <span class="reaction-count">1</span>
+        `;
+        list.appendChild(button);
+      }
+
+      button.classList.add("mine");
+      button.setAttribute("aria-pressed", "true");
+
+    } else {
+      if (!button) return;
+
+      const count = button.querySelector(".reaction-count");
+      const nextCount = Number(count.textContent) - 1;
+
+      if (nextCount <= 0) {
+        button.remove();
+      } else {
+        count.textContent = nextCount;
+        button.classList.remove("mine");
+        button.setAttribute("aria-pressed", "false");
+      }
     }
+  }
 
-    await refreshReactionBar(postId);
+  // 반응 저장 및 취소
+  async function toggleReaction(postId, emoji, shouldReact) {
+    const key = `${postId}:${emoji}`;
+
+    if (pendingReactions.has(key)) return;
+
+    pendingReactions.add(key);
+
+    // 먼저 화면 변경
+    updateReactionUI(postId, emoji, shouldReact);
+
+    try {
+      let result;
+
+      if (shouldReact) {
+        result = await db
+          .from("post_reactions")
+          .insert({
+            post_id: postId,
+            emoji: emoji,
+            visitor_id: visitorId
+          });
+      } else {
+        result = await db
+          .from("post_reactions")
+          .delete()
+          .eq("post_id", postId)
+          .eq("emoji", emoji)
+          .eq("visitor_id", visitorId);
+      }
+
+      if (result.error && result.error.code !== "23505") {
+        throw result.error;
+      }
+
+    } catch (error) {
+      console.error("Reaction save error:", error);
+
+      alert("반응을 저장하지 못했습니다. 다시 시도해 주세요.");
+
+      // 실패하면 서버 데이터로 복구
+      await refreshReactionBar(postId);
+
+    } finally {
+      pendingReactions.delete(key);
+    }
   }
 
   // 게시글 불러오기
@@ -288,8 +354,10 @@
 
     if (error) {
       console.error(error);
+
       root.innerHTML =
         '<p class="loading">ARCHIVE CONNECTION ERROR</p>';
+
       return;
     }
 
@@ -346,7 +414,7 @@
       `;
     }).join("");
 
-    // 각 게시글의 반응 불러오기
+    // 각 게시글 반응 불러오기
     for (const post of data) {
       const area = root.querySelector(
         `.post[data-post-id="${post.id}"]`
@@ -367,8 +435,10 @@
     }
   }
 
-  // 이모지 반응 버튼 클릭
+  // 반응 버튼 이벤트
   root.addEventListener("click", async e => {
+
+    // 이모지 선택창 열기
     const addButton = e.target.closest(".reaction-add");
 
     if (addButton) {
@@ -392,6 +462,7 @@
       return;
     }
 
+    // 이모지 선택
     const choice = e.target.closest("[data-pick-emoji]");
 
     if (choice) {
@@ -399,24 +470,24 @@
       const postId = area.dataset.postId;
       const emoji = choice.dataset.pickEmoji;
 
-      const existing = await getReactions(postId);
+      const existingButton = findReactionButton(area, emoji);
 
-      if (existing === null) return;
+      const alreadyReacted =
+        existingButton?.classList.contains("mine") || false;
 
-      const alreadyReacted = existing.some(
-        r => r.emoji === emoji && r.visitor_id === visitorId
-      );
+      const shouldReact = !alreadyReacted;
 
-      if (alreadyReacted) {
-        const button = choice;
-        await removeReaction(postId, emoji, button);
-      } else {
-        await addReaction(postId, emoji, choice);
-      }
+      area.querySelector(".reaction-picker").classList.add("hidden");
+
+      area.querySelector(".reaction-add")
+        .setAttribute("aria-expanded", "false");
+
+      await toggleReaction(postId, emoji, shouldReact);
 
       return;
     }
 
+    // 이미 표시된 반응 버튼
     const reactionButton = e.target.closest("[data-react-emoji]");
 
     if (reactionButton) {
@@ -424,23 +495,14 @@
       const postId = area.dataset.postId;
       const emoji = reactionButton.dataset.reactEmoji;
 
-      const existing = await getReactions(postId);
+      const alreadyReacted =
+        reactionButton.classList.contains("mine");
 
-      if (existing === null) return;
-
-      const alreadyReacted = existing.some(
-        r => r.emoji === emoji && r.visitor_id === visitorId
-      );
-
-      if (alreadyReacted) {
-        await removeReaction(postId, emoji, reactionButton);
-      } else {
-        await addReaction(postId, emoji, reactionButton);
-      }
+      await toggleReaction(postId, emoji, !alreadyReacted);
     }
   });
 
-  // 바깥을 누르면 선택창 닫기
+  // 바깥 클릭 시 선택창 닫기
   document.addEventListener("click", e => {
     if (!e.target.closest(".reaction-picker-wrap")) {
       root.querySelectorAll(".reaction-picker").forEach(p => {
@@ -476,7 +538,7 @@
   // 첫 화면
   load();
 
-  // 다른 방문자의 반응도 주기적으로 갱신
+  // 10초마다 다른 방문자의 반응 동기화
   setInterval(() => {
     if (!document.hidden && db) {
       root.querySelectorAll(".reaction-area").forEach(area => {
