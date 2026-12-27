@@ -1,3 +1,4 @@
+
 (() => {
   let db = null;
   let cat = "HOME";
@@ -39,6 +40,43 @@
     '"': "&quot;",
     "'": "&#39;"
   }[c]));
+
+  // X 게시물 링크인지 확인
+  function isXPostUrl(url) {
+    const hosts = [
+      "x.com", "www.x.com", "mobile.x.com",
+      "twitter.com", "www.twitter.com", "mobile.twitter.com"
+    ];
+
+    return hosts.includes(url.hostname.toLowerCase()) &&
+      /^\/[^/]+\/status\/\d+/i.test(url.pathname);
+  }
+
+  // X 공식 임베드 스크립트 로드
+  function loadXWidgets(container) {
+    if (window.twttr?.widgets?.load) {
+      window.twttr.widgets.load(container);
+      return;
+    }
+
+    let script = document.querySelector("script[data-x-widgets]");
+
+    if (script) {
+      script.addEventListener("load", () => {
+        window.twttr?.widgets?.load(container);
+      }, { once: true });
+      return;
+    }
+
+    script = document.createElement("script");
+    script.src = "https://platform.x.com/widgets.js";
+    script.async = true;
+    script.charset = "utf-8";
+    script.dataset.xWidgets = "true";
+    script.onload = () => window.twttr?.widgets?.load(container);
+    script.onerror = () => console.error("X widgets.js could not be loaded.");
+    document.head.appendChild(script);
+  }
 
   // HTML 서식 안전하게 정리
   function sanitizeHTML(html) {
@@ -369,12 +407,14 @@
 
     root.innerHTML = data.map(p => {
       let link = "";
+      let xPost = false;
 
       try {
         const url = new URL(p.link_url);
 
         if (["http:", "https:"].includes(url.protocol)) {
           link = url.href;
+          xPost = isXPostUrl(url);
         }
       } catch {}
 
@@ -394,18 +434,26 @@
           </div>
 
           ${
-            link
+            xPost
               ? `
-                <a
-                  class="external"
-                  href="${esc(link)}"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  OPEN LINK ↗
-                </a>
+                <div class="x-embed">
+                  <blockquote class="twitter-tweet" data-align="center">
+                    <a href="${esc(link)}"></a>
+                  </blockquote>
+                </div>
               `
-              : ""
+              : link
+                ? `
+                  <a
+                    class="external"
+                    href="${esc(link)}"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    OPEN LINK ↗
+                  </a>
+                `
+                : ""
           }
 
           <div class="reaction-loading">REACTIONS...</div>
@@ -413,6 +461,11 @@
         </article>
       `;
     }).join("");
+
+    // 동적으로 추가된 X 게시물 임베드 처리
+    if (root.querySelector(".x-embed")) {
+      loadXWidgets(root);
+    }
 
     // 각 게시글 반응 불러오기
     for (const post of data) {
