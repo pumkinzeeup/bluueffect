@@ -224,3 +224,17 @@ header {
     margin-right: auto;
   }
 }
+/* X POST EMBED */
+.x-embed {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  margin: 20px 0;
+  overflow: hidden;
+}
+
+.x-embed blockquote {
+  margin: 0 auto !important;
+  max-width: 550px;
+  width: 100%;
+}
