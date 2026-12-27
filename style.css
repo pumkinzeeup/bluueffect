@@ -176,3 +176,18 @@ header {
     grid-template-columns: repeat(6, 1fr);
   }
 }
+/* IMAGE LOGO */
+
+.logo {
+  display: block;
+  width: clamp(190px, 32vw, 320px);
+  line-height: 0;
+  text-decoration: none;
+}
+
+.logo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+}
