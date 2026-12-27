@@ -191,3 +191,14 @@ header {
   height: auto;
   object-fit: contain;
 }
+/* 게시물 영역 가운데 정렬 */
+#posts {
+  justify-content: center;
+}
+
+/* 게시물 카드 가운데 배치 */
+.post {
+  width: 100%;
+  max-width: 720px;
+  justify-self: center;
+}
