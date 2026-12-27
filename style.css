@@ -238,3 +238,14 @@ header {
   max-width: 550px;
   width: 100%;
 }
+/* 게시판 타이틀을 게시물 왼쪽 선에 맞춤 */
+.intro {
+  width: min(720px, calc(100% - 40px));
+  margin-left: auto;
+  margin-right: auto;
+  box-sizing: border-box;
+}
+
+#heading {
+  margin-left: 0;
+}
