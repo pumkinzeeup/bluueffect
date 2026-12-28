@@ -266,3 +266,10 @@ header {
 footer {
   font-family: 'Silkscreen', sans-serif;
 }
+/* PIXEL FONT */
+.tab,
+#heading,
+.loading,
+footer {
+  font-family: 'Silkscreen', sans-serif !important;
+}
