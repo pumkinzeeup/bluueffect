@@ -249,3 +249,20 @@ header {
 #heading {
   margin-left: 0;
 }
+@import url('https://fonts.googleapis.com/css2?family=Silkscreen&display=swap');
+
+/* 영문 메뉴 */
+.tab {
+  font-family: 'Silkscreen', sans-serif;
+}
+
+/* 게시판 제목 */
+#heading {
+  font-family: 'Silkscreen', sans-serif;
+}
+
+/* 시스템 문구 */
+.loading,
+footer {
+  font-family: 'Silkscreen', sans-serif;
+}
